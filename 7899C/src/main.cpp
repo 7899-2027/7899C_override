@@ -5,9 +5,8 @@ competition Competition;
 brain Brain;
 controller Controller1;
 
-// ---------------- PORTS ----------------
-// If you change a port here, change the number in diagRows[] below too.
-motor LeftFront(PORT7, ratio18_1, true);
+motor LeftFront(PORT7, ratio18_
+1, true);
 motor LeftBack(PORT10, ratio18_1, true);
 motor RightFront(PORT9, ratio18_1, false);
 motor RightBack(PORT8, ratio18_1, false);
@@ -17,131 +16,13 @@ motor LeftArm(PORT5, ratio18_1, true);
 motor RightArm(PORT6, ratio18_1, false);
 motor Claw(PORT4, ratio18_1, false);
 
-// TODO: PORT3 IS A GUESS. The old code used PORT7, which is LeftFront.
-// Set this to the port that the Toggle motor is connected to.
 motor Toggle(PORT3, ratio18_1, false);
 
-// ---------------- COMMAND TRACKING ----------------
-// These hold the last command sent to each mechanism (percent).
-// The diagnostic screen shows them.
-int cmdLeft = 0;
-int cmdRight = 0;
-int cmdArm = 0;
-int cmdClaw = 0;
-int cmdToggle = 0;
-
-// Send a command to the drive. 0 and 0 stops the drive.
-void driveCmd(int leftPct, int rightPct)
-{
-  cmdLeft = leftPct;
-  cmdRight = rightPct;
-  if (leftPct == 0)
-    LeftDrive.stop(brake);
-  else
-    LeftDrive.spin(forward, leftPct, percent);
-  if (rightPct == 0)
-    RightDrive.stop(brake);
-  else
-    RightDrive.spin(forward, rightPct, percent);
-}
-
-// Send a command to the arm. Positive raises. 0 holds the position.
-void armCmd(int pct)
-{
-  cmdArm = pct;
-  if (pct == 0)
-  {
-    LeftArm.stop(hold);
-    RightArm.stop(hold);
-  }
-  else
-  {
-    LeftArm.spin(forward, pct, percent);
-    RightArm.spin(forward, pct, percent);
-  }
-}
-
-// Send a command to the claw. Positive closes. 0 holds the position.
-void clawCmd(int pct)
-{
-  cmdClaw = pct;
-  if (pct == 0)
-    Claw.stop(hold);
-  else
-    Claw.spin(forward, pct, percent);
-}
-
 void flip(void)
-{
+{\
   Toggle.spinFor(forward, 180, degrees, false);
 }
 
-// ---------------- DIAGNOSTIC SCREEN ----------------
-// One row for each motor:
-//   name, port, plug status, control, command (c), measured speed (v)
-// "OK" = the Brain sees a motor on that port. "NONE" = no motor found.
-struct DiagRow
-{
-  const char *name;
-  int port;
-  const char *control;
-  motor *m;
-  int *cmd;
-};
-
-DiagRow diagRows[] = {
-    {"LeftFront", 7, "Axis3/1", &LeftFront, &cmdLeft},
-    {"LeftBack", 10, "Axis3/1", &LeftBack, &cmdLeft},
-    {"RightFront", 9, "Axis3/1", &RightFront, &cmdRight},
-    {"RightBack", 8, "Axis3/1", &RightBack, &cmdRight},
-    {"LeftArm", 5, "R1/R2", &LeftArm, &cmdArm},
-    {"RightArm", 6, "R1/R2", &RightArm, &cmdArm},
-    {"Claw", 4, "L1/L2", &Claw, &cmdClaw},
-    {"Toggle", 3, "A", &Toggle, &cmdToggle}, // TODO: match the Toggle port
-};
-const int DIAG_COUNT = sizeof(diagRows) / sizeof(diagRows[0]);
-
-int diagTask()
-{
-  Brain.Screen.clearScreen();
-  while (true)
-  {
-    // Toggle uses spinFor, so read its state from the motor.
-    cmdToggle = Toggle.isSpinning() ? 100 : 0;
-
-    Brain.Screen.setCursor(1, 1);
-    Brain.Screen.print("MOTOR      PORT PLUG CONTROL   CMD  VEL");
-
-    for (int i = 0; i < DIAG_COUNT; i++)
-    {
-      DiagRow &r = diagRows[i];
-      Brain.Screen.setCursor(i + 2, 1);
-      Brain.Screen.print("%-10s P%-2d  %-4s %-7s c%4d v%4d",
-                         r.name,
-                         r.port,
-                         r.m->installed() ? "OK" : "NONE",
-                         r.control,
-                         *r.cmd,
-                         (int)r.m->velocity(percent));
-    }
-
-    // Raw controller inputs, so you can see that the controller sends data.
-    Brain.Screen.setCursor(DIAG_COUNT + 3, 1);
-    Brain.Screen.print("Ax3%4d Ax1%4d R1%d R2%d L1%d L2%d A%d",
-                       (int)Controller1.Axis3.position(),
-                       (int)Controller1.Axis1.position(),
-                       (int)Controller1.ButtonR1.pressing(),
-                       (int)Controller1.ButtonR2.pressing(),
-                       (int)Controller1.ButtonL1.pressing(),
-                       (int)Controller1.ButtonL2.pressing(),
-                       (int)Controller1.ButtonA.pressing());
-
-    wait(100, msec);
-  }
-  return 0;
-}
-
-// ---------------- COMPETITION ----------------
 void pre_auton(void)
 {
   LeftDrive.setStopping(brake);
@@ -161,34 +42,37 @@ void pre_auton(void)
 
 void autonomous(void)
 {
-  // NOTE: negative lowers the arm (same direction as R2).
-  // If the arm must go up here, change -40 to 40.
-  armCmd(-40);
+  LeftArm.spin(reverse, 40, percent);
+  RightArm.spin(reverse, 40, percent);
   wait(1, sec);
-  armCmd(0);
-
-  // Drive forward
-  driveCmd(22, 22);
+  LeftArm.stop(hold);
+  RightArm.stop(hold);
+  LeftDrive.spin(forward, 22, percent);
+  RightDrive.spin(forward, 22, percent);
   wait(1, sec);
-  driveCmd(0, 0);
+  LeftDrive.stop(brake);
+  RightDrive.stop(brake);
   wait(0.5, sec);
-
-  // Turn left
-  driveCmd(-11, 11);
+  LeftDrive.spin(reverse, 11, percent);
+  RightDrive.spin(forward, 11, percent);
   wait(1.2, sec);
-  driveCmd(0, 0);
+  LeftDrive.stop(brake);
+  RightDrive.stop(brake);
   wait(0.2, sec);
-
-  // Drive forward
-  driveCmd(22, 22);
+  LeftDrive.spin(forward, 22, percent);
+  RightDrive.spin(forward, 22, percent);
   wait(1, sec);
-  driveCmd(0, 0);
-  wait(0.3, sec);
-
-  // Raise the arm slowly, then hold
-  armCmd(10);
+  LeftDrive.stop(brake);
+  RightDrive.stop(brake);
+  wait(0.2, sec);
+  LeftArm.stop(brake);
+  RightArm.stop(brake);
+  wait(0.1, sec);
+  LeftArm.spin(forward, 10, percent);
+  RightArm.spin(forward, 10, percent);
   wait(0.5, sec);
-  armCmd(0);
+  LeftArm.stop(hold);
+  RightArm.stop(hold);
 }
 
 void usercontrol(void)
@@ -208,29 +92,66 @@ void usercontrol(void)
     int leftPower = forwardVal + turnVal;
     int rightPower = forwardVal - turnVal;
 
-    // Drift correction when the robot drives straight
+    // drift correction when the robot drives straight.
     if (turnVal == 0)
     {
       leftPower = (int)(leftPower * 0.85);
     }
 
-    driveCmd(leftPower, rightPower);
-
-    // ARM: R1 raises, R2 lowers
+    // arm- R1 raises, R2 lowers. Hold B to enable vertical drive compensation.
     if (Controller1.ButtonR1.pressing())
-      armCmd(40);
-    else if (Controller1.ButtonR2.pressing())
-      armCmd(-40);
-    else
-      armCmd(0);
+    {
+      LeftArm.spin(forward, 40, percent);
+      RightArm.spin(forward, 40, percent);
 
-    // CLAW: L2 closes, L1 opens
-    if (Controller1.ButtonL2.pressing())
-      clawCmd(30);
-    else if (Controller1.ButtonL1.pressing())
-      clawCmd(-30);
+      if (Controller1.ButtonB.pressing())
+      {
+        LeftDrive.spin(forward, 13, percent);
+        RightDrive.spin(forward, 13, percent);
+      }
+      else
+      {
+        LeftDrive.spin(forward, leftPower, percent);
+        RightDrive.spin(forward, rightPower, percent);
+      }
+    }
+    else if (Controller1.ButtonR2.pressing())
+    {
+      LeftArm.spin(reverse, 40, percent);
+      RightArm.spin(reverse, 40, percent);
+
+      if (Controller1.ButtonB.pressing())
+      {
+        LeftDrive.spin(reverse, 13, percent);
+        RightDrive.spin(reverse, 13, percent);
+      }
+      else
+      {
+        LeftDrive.spin(forward, leftPower, percent);
+        RightDrive.spin(forward, rightPower, percent);
+      }
+    }
     else
-      clawCmd(0);
+    {
+      LeftArm.stop(hold);
+      RightArm.stop(hold);
+      LeftDrive.spin(forward, leftPower, percent);
+      RightDrive.spin(forward, rightPower, percent);
+    }
+
+    // claw- L2 closes, L1 opens.
+    if (Controller1.ButtonL1.pressing())
+    {
+      Claw.spin(forward, 30, percent);
+    }
+    else if (Controller1.ButtonL2.pressing())
+    {
+      Claw.spin(reverse, 30, percent);
+    }
+    else
+    {
+      Claw.stop(hold);
+    }
 
     wait(20, msec);
   }
@@ -238,19 +159,48 @@ void usercontrol(void)
 
 int main()
 {
-  // Register the button one time only.
-  Controller1.ButtonA.pressed(flip);
-
   Competition.autonomous(autonomous);
   Competition.drivercontrol(usercontrol);
+  Controller1.ButtonA.pressed(flip);
 
   pre_auton();
 
-  // Start the diagnostic screen.
-  task diag(diagTask);
+  Brain.Screen.setFont(mono20);
 
   while (true)
   {
-    wait(100, msec);
+    Brain.Screen.clearLine(1);
+    Brain.Screen.setCursor(1, 1);
+    Brain.Screen.print("Left Arm:    %.0f F", LeftArm.temperature(fahrenheit));
+
+    Brain.Screen.clearLine(2);
+    Brain.Screen.setCursor(2, 1);
+    Brain.Screen.print("Right Arm:   %.0f F", RightArm.temperature(fahrenheit));
+
+    Brain.Screen.clearLine(3);
+    Brain.Screen.setCursor(3, 1);
+    Brain.Screen.print("Left Front:  %.0f F", LeftFront.temperature(fahrenheit));
+
+    Brain.Screen.clearLine(4);
+    Brain.Screen.setCursor(4, 1);
+    Brain.Screen.print("Left Back:   %.0f F", LeftBack.temperature(fahrenheit));
+
+    Brain.Screen.clearLine(5);
+    Brain.Screen.setCursor(5, 1);
+    Brain.Screen.print("Right Front: %.0f F", RightFront.temperature(fahrenheit));
+
+    Brain.Screen.clearLine(6);
+    Brain.Screen.setCursor(6, 1);
+    Brain.Screen.print("Right Back:  %.0f F", RightBack.temperature(fahrenheit));
+
+    Brain.Screen.clearLine(7);
+    Brain.Screen.setCursor(7, 1);
+    Brain.Screen.print("Claw:        %.0f F", Claw.temperature(fahrenheit));
+
+    Brain.Screen.clearLine(8);
+    Brain.Screen.setCursor(8, 1);
+    Brain.Screen.print("Toggle:      %.0f F", Toggle.temperature(fahrenheit));
+
+    wait(500, msec);
   }
 }
