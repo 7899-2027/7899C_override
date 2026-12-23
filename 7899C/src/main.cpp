@@ -6,6 +6,7 @@ competition Competition;
 brain Brain;
 controller Controller1;
 
+<<<<<<< HEAD
 motor LeftFront(PORT12, ratio18_1, true);
 motor LeftBack(PORT20, ratio18_1, true);
 motor RightFront(PORT9, ratio18_1, false);
@@ -58,6 +59,24 @@ void inchDrive(int target, int speed){
   }
   driveBrake();
 }
+=======
+motor LeftFront(PORT10, ratio18_1, true);
+motor LeftBack(PORT1, ratio18_1, true);
+motor RightFront(PORT20, ratio18_1, false);
+motor RightBack(PORT11, ratio18_1, false);
+motor_group LeftDrive(LeftFront, LeftBack);
+motor_group RightDrive(RightFront, RightBack);
+
+motor LeftArm(PORT18, ratio18_1, true);
+motor RightArm(PORT8, ratio18_1, false);
+motor_group ArmGroup(LeftArm, RightArm);
+
+motor Claw(PORT19, ratio18_1, false);
+
+const double CLAW_HALF_OPEN_DEG = -25;
+const double LIFT_UP_DEG = 370;
+const double LIFT_UP_SPEED = 0.5;
+>>>>>>> bf921dcf19439b7954de5571c791cb8b8767ffbe
 
 void pre_auton(void) {
   LeftDrive.setStopping(brake);
